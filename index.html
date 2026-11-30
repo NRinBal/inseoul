@@ -80,7 +80,7 @@ p.note{font-size:13px;color:var(--mute);margin:8px 0 0}
 </style></head><body>
 <header><div class="top"><div class="brand"><svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="22" fill="#fff"/><path d="M23 9c-6.1 0-11 4.8-11 10.8C12 28 23 38 23 38s11-10 11-18.2C34 13.8 29.1 9 23 9z" fill="var(--red)"/><circle cx="23" cy="20" r="4.2" fill="#fff"/><path d="M6 31c6-3 11 3 17 0s11-3 17 0" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/></svg><div><h1>인서울</h1><small>서울 지리 맞추기</small></div></div>
 <div class="mode" role="group" aria-label="난이도"><button data-m="easy" aria-pressed="true">Easy<small>구 경계 표시</small></button><button data-m="hard" aria-pressed="false">Hard<small>경계 없음</small></button></div></div>
-<div class="cats" role="group" aria-label="문제 종류" id="cats"></div>
+
 <div class="q" aria-live="polite"><div><div class="lbl">이 장소를 지도에 찍으세요</div><div class="ask" id="ask">—</div><div class="sub"><span class="tag" id="cat"></span><span id="hint"></span></div></div><div class="round" id="round"></div></div>
 </header>
 <main><div class="mapbox"><svg id="map" viewBox="-6 -6 812 670" role="application" aria-label="서울 백지도. 클릭해서 위치를 찍으세요"><path id="land"/><g id="gu"></g><path id="river"/><g id="marks"></g></svg>
@@ -126,8 +126,6 @@ const $=id=>document.getElementById(id),svg=$('map'),marks=$('marks'),NS='http:/
 const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
 $('land').setAttribute('d',G.outline+'Z');$('river').setAttribute('d',G.river);
 const gu=$('gu');GU.forEach(g=>{gu.appendChild(el('path',{d:g.d,'data-w':1.2}));const t=el('text',{x:g.c[0],y:g.c[1],'data-f':13});t.textContent=g.n;gu.appendChild(t)});
-const CATS=['전체',...new Set(PL.map(p=>p[1]))];
-$('cats').innerHTML=CATS.map(c=>`<button data-c="${c}" aria-pressed="${c==='전체'}">${c}<span style="opacity:.6;margin-left:5px;font-size:13px">${c==='전체'?PL.length:PL.filter(p=>p[1]===c).length}</span></button>`).join('');
 const N=10,FULL={x:-6,y:-6,w:812,h:670};let vb={...FULL};
 let mode='easy',cat='전체',Q=[],i=0,total=0,res=[],state='idle';
 const shuf=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
@@ -154,7 +152,7 @@ function pin(x,y,color,label){const g=el('g');g.appendChild(el('circle',{cx:x,cy
 function line(x1,y1,x2,y2){marks.appendChild(el('line',{x1,y1,x2,y2,stroke:'var(--ink)','data-w':2,'stroke-dasharray':'6 5',opacity:.7}))}
 function getBest(){try{return JSON.parse(localStorage.getItem('inseoul-'+mode+'-'+cat))}catch(e){return null}}
 function setBest(v){try{localStorage.setItem('inseoul-'+mode+'-'+cat,JSON.stringify(v))}catch(e){}}
-function showBest(){const b=getBest();$('best').textContent=b?`최고 기록 ${b.s.toLocaleString()}점 (${mode==='easy'?'Easy':'Hard'} · ${cat})`:`최고 기록 없음 (${mode==='easy'?'Easy':'Hard'} · ${cat})`}
+function showBest(){const b=getBest();$('best').textContent=b?`최고 기록 ${b.s.toLocaleString()}점 (${mode==='easy'?'Easy':'Hard'})`:`최고 기록 없음 (${mode==='easy'?'Easy':'Hard'})`}
 const SITE='https://nrinbal.github.io/inseoul/';let chal=null;
 function readHash(){const m=/^#(e|h)-([0-9a-z]+(?:-[0-9a-z]+)*)$/.exec(location.hash);if(!m)return null;const ids=m[2].split('-').map(x=>parseInt(x,36)).filter(n=>n>=0&&n<PL.length);return ids.length?{m:m[1]==='e'?'easy':'hard',ids:ids.slice(0,N)}:null}
 function setMode(m){mode=m;document.querySelectorAll('.mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));svg.classList.toggle('hard',m==='hard')}
@@ -178,7 +176,7 @@ function finish(){state='done';marks.innerHTML='';vb={...FULL};res.forEach(r=>{l
   $('over').classList.add('on');$('next').disabled=true;$('mNext').disabled=false;$('mNext').textContent='새 라운드';$('mD').textContent='';$('mP').textContent='라운드 완료';$('again').focus({preventScroll:true})}
 const emo=p=>p>=800?'🟩':p>=500?'🟨':p>=200?'🟧':'🟥';
 function shareText(){const url=SITE,avg=res.reduce((a,b)=>a+b.d,0)/res.length;
-  return{url,text:`인서울 · 서울 지리 맞추기 (${mode==='easy'?'Easy':'Hard'} · ${chal?'도전 문제':cat})\n${total.toLocaleString()} / ${(Q.length*1000).toLocaleString()}점 · 평균 ${fmtD(avg)}\n${res.map(r=>emo(r.p)).join('')}\n서울 지리, 나보다 잘 맞힐 수 있을까? 👇`}}
+  return{url,text:`인서울 · 서울 지리 맞추기 (${mode==='easy'?'Easy':'Hard'})\n${total.toLocaleString()} / ${(Q.length*1000).toLocaleString()}점 · 평균 ${fmtD(avg)}\n${res.map(r=>emo(r.p)).join('')}\n서울 지리, 나보다 잘 맞힐 수 있을까? 👇`}}
 async function copyText(full){const msg=$('shareMsg');
   try{await navigator.clipboard.writeText(full);msg.textContent='결과와 링크를 복사했어요. 원하는 곳에 붙여 넣으세요.';return true}catch(e){}
   const box=$('shareBox');box.value=full;box.classList.add('on');box.focus();box.select();
@@ -193,7 +191,6 @@ $('copy').onclick=()=>{const{url,text}=shareText();copyText(text+'\n'+url)};
 $('share').onclick=share;
 $('next').onclick=next;$('mNext').onclick=()=>state==='done'?start():next();$('again').onclick=()=>start();
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&state==='shown'&&document.activeElement!==$('next')&&document.activeElement!==$('mNext')){e.preventDefault();next()}});
-document.querySelectorAll('.cats button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;document.querySelectorAll('.cats button').forEach(x=>x.setAttribute('aria-pressed',x===b));start()});
 document.querySelectorAll('.mode button').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);start()});
 new ResizeObserver(()=>apply()).observe(svg);
 start();
