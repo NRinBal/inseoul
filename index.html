@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>인서울 · 서울 지리 맞추기</title>
+<meta name="description" content="서울의 명소, 지하철역, 먹거리 골목 219곳을 지도에 찍고 거리로 점수를 받는 서울 지리 게임">
+<meta property="og:type" content="website"><meta property="og:title" content="인서울 · 서울 지리 맞추기"><meta property="og:description" content="서울 219곳, 지도에 얼마나 가깝게 찍을 수 있을까?"><meta property="og:url" content="https://nrinbal.github.io/inseoul/"><meta property="og:image" content="https://nrinbal.github.io/inseoul/icon-512.png">
+<link rel="icon" type="image/png" href="icon-128.png">
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.2/kakao.min.js" integrity="sha384-zt/G7/KfaRQ9dT/QIkS0ujMtzouJqzuSJcXVQu50x0rl/+mD1dc70AeOejVbMD9E" crossorigin="anonymous" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -64,12 +68,12 @@ p.note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .over.on{display:grid}
 .over .box{pointer-events:auto;background:var(--bg);border:2px solid var(--blue);border-radius:16px;padding:14px 18px;width:min(460px,92%);text-align:center;box-shadow:0 12px 40px rgba(20,32,58,.25)}
 .over .big{font:400 40px/1 "Black Han Sans",sans-serif;color:var(--red);margin:6px 0}
-.over .box .btn{margin-top:10px;min-height:44px}.orow{display:flex;gap:8px}.emo{font-size:22px;letter-spacing:2px;margin-top:8px;line-height:1.2}.smsg{font-size:13px;color:var(--green);min-height:0;margin-top:6px}.smsg:empty{display:none}#shareBox{display:none;width:100%;margin-top:8px;font:14px/1.4 'IBM Plex Sans KR',sans-serif;border-radius:10px;border:1px solid light-dark(#c9d2e3,#34415f);padding:8px;background:var(--card);color:var(--ink);resize:none}#shareBox.on{display:block}.chal{display:inline-block;background:#ffd23f;color:#3a2c00;font-weight:700;font-size:13px;padding:2px 10px;border-radius:10px;margin-left:6px}#oText{font-size:14px}
+.over .box .btn{margin-top:10px;min-height:44px}.btn.kakao{background:#FEE500;color:#191919}.linkbtn{background:none;border:0;color:var(--mute);font:500 14px 'IBM Plex Sans KR',sans-serif;text-decoration:underline;min-height:36px;cursor:pointer;margin-top:2px}.emo{font-size:22px;letter-spacing:2px;margin-top:8px;line-height:1.2}.smsg{font-size:13px;color:var(--green);min-height:0;margin-top:6px}.smsg:empty{display:none}#shareBox{display:none;width:100%;margin-top:8px;font:14px/1.4 'IBM Plex Sans KR',sans-serif;border-radius:10px;border:1px solid light-dark(#c9d2e3,#34415f);padding:8px;background:var(--card);color:var(--ink);resize:none}#shareBox.on{display:block}.chal{display:inline-block;background:#ffd23f;color:#3a2c00;font-weight:700;font-size:13px;padding:2px 10px;border-radius:10px;margin-left:6px}#oText{font-size:14px}
 .mbar{display:flex;background:var(--bg);border-top:1px solid light-dark(#dce6ee,#24304b);padding:8px 8px 8px 14px;align-items:center;gap:10px}.mbar .mtxt{flex:1;line-height:1.2}.mbar b{display:block;font:400 24px/1.1 "Black Han Sans",sans-serif;color:var(--red);white-space:nowrap}.mbar span{font-size:14px;font-weight:700}.mbar .wait{font-size:14px;color:var(--mute);font-weight:500}
 .mbar .btn{width:auto;flex:none;min-height:48px;padding:0 20px}
 @media(min-width:901px){.mbar{display:none}}
 @media(max-width:900px){.zoom{top:8px;bottom:auto;right:8px}.zoom button{width:40px;height:40px}}
-@media(max-width:600px){header{padding-top:12px}.brand svg{width:36px;height:36px}.brand small{display:none}.cats{margin-top:10px}.cats button{min-height:40px}.mode button{min-height:40px;min-width:80px}.q{margin-top:10px;padding:10px 0 12px}.q .ask{font-size:28px}main{padding-top:10px}}
+@media(max-width:600px){.over{padding-top:8px}.over .box{max-height:calc(100% - 16px);overflow:auto;padding:12px 14px}.over .big{font-size:32px}.emo{font-size:18px}header{padding-top:12px}.brand svg{width:36px;height:36px}.brand small{display:none}.cats{margin-top:10px}.cats button{min-height:40px}.mode button{min-height:40px;min-width:80px}.q{margin-top:10px;padding:10px 0 12px}.q .ask{font-size:28px}main{padding-top:10px}}
 @media(prefers-reduced-motion:reduce){.meter div{transition:none}}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
 @media(max-width:600px){main{padding-inline:8px}.q .round{margin-left:0}.hint{display:none}}
@@ -83,7 +87,7 @@ p.note{font-size:13px;color:var(--mute);margin:8px 0 0}
 <div class="zoom"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="zreset" aria-label="전체 보기" style="font-size:14px">⤢</button></div>
 <div class="hint">휠·두 손가락으로 확대 · 드래그로 이동</div>
 <div class="mbar" id="mbar" aria-live="polite"><div class="mtxt"><b id="mD"></b><span id="mP"></span></div><button class="btn" id="mNext" disabled>다음 문제</button></div>
-<div class="over" id="over"><div class="box"><h2 id="oTitle">라운드 완료</h2><div class="big" id="oScore">0</div><div id="oText"></div><div class="emo" id="oEmo" aria-hidden="true"></div><div class="orow"><button class="btn ghost" id="share">공유하기</button><button class="btn ghost" id="copy">결과 복사</button></div><button class="btn" id="again">새 라운드</button><div id="shareMsg" class="smsg" role="status"></div><textarea id="shareBox" readonly rows="5" aria-label="공유할 결과"></textarea></div></div></div>
+<div class="over" id="over"><div class="box"><h2 id="oTitle">라운드 완료</h2><div class="big" id="oScore">0</div><div id="oText"></div><div class="emo" id="oEmo" aria-hidden="true"></div><button class="btn kakao" id="share">카카오톡으로 공유</button><button class="linkbtn" id="copy">결과 텍스트 복사</button><button class="btn" id="again">새 라운드</button><div id="shareMsg" class="smsg" role="status"></div><textarea id="shareBox" readonly rows="5" aria-label="공유할 결과"></textarea></div></div></div>
 <aside><div class="card"><div class="stats"><div><b id="sScore">0</b><small>총점</small></div><div><b id="sAvg">–</b><small>평균 거리</small></div></div><p class="note" id="best"></p></div>
 <div class="card res" id="res"><p>지도를 클릭해 위치를 찍으면 실제 장소와의 거리와 점수가 나옵니다.</p></div>
 <button class="btn" id="next" disabled>다음 문제</button>
@@ -173,10 +177,11 @@ async function copyText(full){const msg=$('shareMsg');
   const box=$('shareBox');box.value=full;box.classList.add('on');box.focus();box.select();
   try{if(document.execCommand('copy')){msg.textContent='결과와 링크를 복사했어요. 원하는 곳에 붙여 넣으세요.';return true}}catch(e){}
   msg.textContent='아래 내용을 길게 눌러 복사하세요.';return false}
-async function share(){const{url,text}=shareText(),full=text+'\n'+url;
-  const mobile=(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  if(navigator.share&&mobile){try{await navigator.share({text:full});$('shareMsg').textContent='공유했어요';return}catch(e){if(e&&e.name==='AbortError')return}}
-  copyText(full)}
+const KAKAO_KEY='c19c95fdd42bc6467f78bba8955c737b';
+function kakaoReady(){try{if(!KAKAO_KEY||!window.Kakao)return false;if(!Kakao.isInitialized())Kakao.init(KAKAO_KEY);return Kakao.isInitialized()}catch(e){return false}}
+function share(){const{url,text}=shareText();
+  if(kakaoReady()){try{Kakao.Share.sendDefault({objectType:'text',text:text.replace(' 👇','').slice(0,200),link:{mobileWebUrl:url,webUrl:url},buttonTitle:'같은 문제 도전하기'});return}catch(e){}}
+  copyText(text+'\n'+url).then(ok=>{if(ok)$('shareMsg').textContent='카카오톡 공유를 열 수 없어 결과를 복사했어요. 카카오톡에 붙여 넣으세요.'})}
 $('copy').onclick=()=>{const{url,text}=shareText();copyText(text+'\n'+url)};
 $('share').onclick=share;
 $('next').onclick=next;$('mNext').onclick=()=>state==='done'?start(false):next();$('again').onclick=()=>start(false);
