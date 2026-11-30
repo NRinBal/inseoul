@@ -174,7 +174,8 @@ async function copyText(full){const msg=$('shareMsg');
   try{if(document.execCommand('copy')){msg.textContent='결과와 링크를 복사했어요. 원하는 곳에 붙여 넣으세요.';return true}}catch(e){}
   msg.textContent='아래 내용을 길게 눌러 복사하세요.';return false}
 async function share(){const{url,text}=shareText(),full=text+'\n'+url;
-  if(navigator.share){try{await navigator.share({text:full});$('shareMsg').textContent='공유했어요';return}catch(e){if(e&&e.name==='AbortError')return}}
+  const mobile=(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if(navigator.share&&mobile){try{await navigator.share({text:full});$('shareMsg').textContent='공유했어요';return}catch(e){if(e&&e.name==='AbortError')return}}
   copyText(full)}
 $('copy').onclick=()=>{const{url,text}=shareText();copyText(text+'\n'+url)};
 $('share').onclick=share;
