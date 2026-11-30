@@ -65,6 +65,11 @@ p.note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .over .box{pointer-events:auto;background:var(--bg);border:2px solid var(--blue);border-radius:16px;padding:14px 18px;width:min(460px,92%);text-align:center;box-shadow:0 12px 40px rgba(20,32,58,.25)}
 .over .big{font:400 40px/1 "Black Han Sans",sans-serif;color:var(--red);margin:6px 0}
 .over .box .btn{margin-top:10px;min-height:44px}#oText{font-size:14px}
+.mbar{display:flex;background:var(--bg);border-top:1px solid light-dark(#dce6ee,#24304b);padding:8px 8px 8px 14px;align-items:center;gap:10px}.mbar .mtxt{flex:1;line-height:1.2}.mbar b{display:block;font:400 24px/1.1 "Black Han Sans",sans-serif;color:var(--red);white-space:nowrap}.mbar span{font-size:14px;font-weight:700}.mbar .wait{font-size:14px;color:var(--mute);font-weight:500}
+.mbar .btn{width:auto;flex:none;min-height:48px;padding:0 20px}
+@media(min-width:901px){.mbar{display:none}}
+@media(max-width:900px){.zoom{top:8px;bottom:auto;right:8px}.zoom button{width:40px;height:40px}}
+@media(max-width:600px){header{padding-top:12px}.brand svg{width:36px;height:36px}.brand small{display:none}.cats{margin-top:10px}.cats button{min-height:40px}.mode button{min-height:40px;min-width:80px}.q{margin-top:10px;padding:10px 0 12px}.q .ask{font-size:28px}main{padding-top:10px}}
 @media(prefers-reduced-motion:reduce){.meter div{transition:none}}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
 @media(max-width:600px){main{padding-inline:8px}.q .round{margin-left:0}.hint{display:none}}
@@ -77,6 +82,7 @@ p.note{font-size:13px;color:var(--mute);margin:8px 0 0}
 <main><div class="mapbox"><svg id="map" viewBox="-6 -6 812 670" role="application" aria-label="서울 백지도. 클릭해서 위치를 찍으세요"><path id="land"/><g id="gu"></g><path id="river"/><g id="marks"></g></svg>
 <div class="zoom"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="zreset" aria-label="전체 보기" style="font-size:14px">⤢</button></div>
 <div class="hint">휠·두 손가락으로 확대 · 드래그로 이동</div>
+<div class="mbar" id="mbar" aria-live="polite"><div class="mtxt"><b id="mD"></b><span id="mP"></span></div><button class="btn" id="mNext" disabled>다음 문제</button></div>
 <div class="over" id="over"><div class="box"><h2 id="oTitle">라운드 완료</h2><div class="big" id="oScore">0</div><div id="oText"></div><button class="btn" id="again">새 라운드</button></div></div></div>
 <aside><div class="card"><div class="stats"><div><b id="sScore">0</b><small>총점</small></div><div><b id="sAvg">–</b><small>평균 거리</small></div></div><p class="note" id="best"></p></div>
 <div class="card res" id="res"><p>지도를 클릭해 위치를 찍으면 실제 장소와의 거리와 점수가 나옵니다.</p></div>
@@ -140,12 +146,12 @@ function setBest(v){try{localStorage.setItem('inseoul-'+mode+'-'+cat,JSON.string
 function showBest(){const b=getBest();$('best').textContent=b?`최고 기록 ${b.s.toLocaleString()}점 (${mode==='easy'?'Easy':'Hard'} · ${cat})`:`최고 기록 없음 (${mode==='easy'?'Easy':'Hard'} · ${cat})`}
 function start(){Q=shuf(PL.filter(p=>cat==='전체'||p[1]===cat)).slice(0,N);i=0;total=0;res=[];$('over').classList.remove('on');vb={...FULL};showBest();renderLog();upd();ask()}
 function ask(){state='guess';marks.innerHTML='';apply();const[n,c,,,h]=Q[i];$('ask').textContent=n;$('cat').textContent=c;$('hint').textContent=h;$('round').textContent=`${i+1} / ${Q.length}`;
-  $('res').innerHTML='<p>지도를 클릭해 위치를 찍으세요. 확대해서 찍으면 더 정확합니다.</p>';$('next').disabled=true;$('next').textContent=i===Q.length-1?'결과 보기':'다음 문제'}
+  $('res').innerHTML='<p>지도를 클릭해 위치를 찍으세요. 확대해서 찍으면 더 정확합니다.</p>';$('next').disabled=true;$('next').textContent=$('mNext').textContent=i===Q.length-1?'결과 보기':'다음 문제';$('mNext').disabled=true;$('mD').textContent='';$('mP').innerHTML='<span class="wait">지도를 눌러 위치를 찍으세요</span>'}
 function guess(x,y){if(state!=='guess')return;state='shown';const[n,,lat,lon]=Q[i];const[gl,go]=unproj(x,y);const d=hav(lat,lon,gl,go),p=pts(d);total+=p;
   const[ax,ay]=proj(lat,lon);res.push({n,d,p,x,y,ax,ay});line(x,y,ax,ay);pin(x,y,'var(--blue)');pin(ax,ay,'var(--red)',n);apply();
   const r=$('res');r.innerHTML='';const dd=document.createElement('div');dd.className='d';dd.textContent=fmtD(d);const pp=document.createElement('div');pp.className='p';pp.textContent=`+${p.toLocaleString()}점`+(p===1000?' · 만점!':'');
   const m=document.createElement('div');m.className='meter';const md=document.createElement('div');m.appendChild(md);const pr=document.createElement('p');pr.textContent='빨간 핀이 실제 위치, 파란 핀이 내가 찍은 곳입니다.';r.append(dd,pp,m,pr);requestAnimationFrame(()=>md.style.width=p/10+'%');
-  $('next').disabled=false;$('next').focus({preventScroll:true});upd();renderLog()}
+  $('next').disabled=false;$('mD').textContent=fmtD(d);$('mP').textContent=`+${p.toLocaleString()}점`+(p===1000?' · 만점!':'');$('mNext').disabled=false;(getComputedStyle($('mbar')).display==='none'?$('next'):$('mNext')).focus({preventScroll:true});upd();renderLog()}
 function upd(){$('sScore').textContent=total.toLocaleString();$('sAvg').textContent=res.length?fmtD(res.reduce((a,b)=>a+b.d,0)/res.length):'–'}
 function renderLog(){const L=$('log');if(!res.length){L.innerHTML='<li><em>아직 기록이 없어요</em></li>';return}L.innerHTML='';res.slice().reverse().forEach(r=>{const li=document.createElement('li'),s=document.createElement('span'),e=document.createElement('em');s.textContent=r.n;e.textContent=`${fmtD(r.d)} · ${r.p}`;li.append(s,e);L.appendChild(li)})}
 function next(){if(state!=='shown')return;i++;if(i<Q.length)return ask();finish()}
@@ -153,9 +159,9 @@ function finish(){state='done';marks.innerHTML='';vb={...FULL};res.forEach(r=>{l
   const max=Q.length*1000,b=getBest(),nb=!b||total>b.s;if(nb)setBest({s:total});showBest();const best=res.reduce((a,b)=>b.d<a.d?b:a),worst=res.reduce((a,b)=>b.d>a.d?b:a);
   $('oTitle').textContent=nb?'최고 기록 달성!':'라운드 완료';$('oScore').textContent=`${total.toLocaleString()} / ${max.toLocaleString()}`;
   $('oText').textContent=`평균 ${fmtD(res.reduce((a,b)=>a+b.d,0)/res.length)} · 가장 가까웠던 곳: ${best.n}(${fmtD(best.d)}) · 가장 멀었던 곳: ${worst.n}(${fmtD(worst.d)})`;
-  $('over').classList.add('on');$('next').disabled=true;$('again').focus({preventScroll:true})}
-$('next').onclick=next;$('again').onclick=start;
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&state==='shown'&&document.activeElement!==$('next')){e.preventDefault();next()}});
+  $('over').classList.add('on');$('next').disabled=true;$('mNext').disabled=true;$('mD').textContent='';$('mP').textContent='라운드 완료';$('again').focus({preventScroll:true})}
+$('next').onclick=next;$('mNext').onclick=next;$('again').onclick=start;
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&state==='shown'&&document.activeElement!==$('next')&&document.activeElement!==$('mNext')){e.preventDefault();next()}});
 document.querySelectorAll('.cats button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;document.querySelectorAll('.cats button').forEach(x=>x.setAttribute('aria-pressed',x===b));start()});
 document.querySelectorAll('.mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('.mode button').forEach(x=>x.setAttribute('aria-pressed',x===b));svg.classList.toggle('hard',mode==='hard');start()});
 new ResizeObserver(()=>apply()).observe(svg);
