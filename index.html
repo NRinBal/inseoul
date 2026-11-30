@@ -64,7 +64,7 @@ p.note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .over.on{display:grid}
 .over .box{pointer-events:auto;background:var(--bg);border:2px solid var(--blue);border-radius:16px;padding:14px 18px;width:min(460px,92%);text-align:center;box-shadow:0 12px 40px rgba(20,32,58,.25)}
 .over .big{font:400 40px/1 "Black Han Sans",sans-serif;color:var(--red);margin:6px 0}
-.over .box .btn{margin-top:10px;min-height:44px}#oText{font-size:14px}
+.over .box .btn{margin-top:10px;min-height:44px}.orow{display:flex;gap:8px}.emo{font-size:22px;letter-spacing:2px;margin-top:8px;line-height:1.2}.smsg{font-size:13px;color:var(--green);min-height:0;margin-top:6px}.smsg:empty{display:none}#shareBox{display:none;width:100%;margin-top:8px;font:14px/1.4 'IBM Plex Sans KR',sans-serif;border-radius:10px;border:1px solid light-dark(#c9d2e3,#34415f);padding:8px;background:var(--card);color:var(--ink);resize:none}#shareBox.on{display:block}.chal{display:inline-block;background:#ffd23f;color:#3a2c00;font-weight:700;font-size:13px;padding:2px 10px;border-radius:10px;margin-left:6px}#oText{font-size:14px}
 .mbar{display:flex;background:var(--bg);border-top:1px solid light-dark(#dce6ee,#24304b);padding:8px 8px 8px 14px;align-items:center;gap:10px}.mbar .mtxt{flex:1;line-height:1.2}.mbar b{display:block;font:400 24px/1.1 "Black Han Sans",sans-serif;color:var(--red);white-space:nowrap}.mbar span{font-size:14px;font-weight:700}.mbar .wait{font-size:14px;color:var(--mute);font-weight:500}
 .mbar .btn{width:auto;flex:none;min-height:48px;padding:0 20px}
 @media(min-width:901px){.mbar{display:none}}
@@ -83,7 +83,7 @@ p.note{font-size:13px;color:var(--mute);margin:8px 0 0}
 <div class="zoom"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="zreset" aria-label="전체 보기" style="font-size:14px">⤢</button></div>
 <div class="hint">휠·두 손가락으로 확대 · 드래그로 이동</div>
 <div class="mbar" id="mbar" aria-live="polite"><div class="mtxt"><b id="mD"></b><span id="mP"></span></div><button class="btn" id="mNext" disabled>다음 문제</button></div>
-<div class="over" id="over"><div class="box"><h2 id="oTitle">라운드 완료</h2><div class="big" id="oScore">0</div><div id="oText"></div><button class="btn" id="again">새 라운드</button></div></div></div>
+<div class="over" id="over"><div class="box"><h2 id="oTitle">라운드 완료</h2><div class="big" id="oScore">0</div><div id="oText"></div><div class="emo" id="oEmo" aria-hidden="true"></div><div class="orow"><button class="btn ghost" id="share">결과 공유하기</button><button class="btn" id="again">새 라운드</button></div><div id="shareMsg" class="smsg" role="status"></div><textarea id="shareBox" readonly rows="5" aria-label="공유할 결과"></textarea></div></div></div>
 <aside><div class="card"><div class="stats"><div><b id="sScore">0</b><small>총점</small></div><div><b id="sAvg">–</b><small>평균 거리</small></div></div><p class="note" id="best"></p></div>
 <div class="card res" id="res"><p>지도를 클릭해 위치를 찍으면 실제 장소와의 거리와 점수가 나옵니다.</p></div>
 <button class="btn" id="next" disabled>다음 문제</button>
@@ -144,8 +144,13 @@ function line(x1,y1,x2,y2){marks.appendChild(el('line',{x1,y1,x2,y2,stroke:'var(
 function getBest(){try{return JSON.parse(localStorage.getItem('inseoul-'+mode+'-'+cat))}catch(e){return null}}
 function setBest(v){try{localStorage.setItem('inseoul-'+mode+'-'+cat,JSON.stringify(v))}catch(e){}}
 function showBest(){const b=getBest();$('best').textContent=b?`최고 기록 ${b.s.toLocaleString()}점 (${mode==='easy'?'Easy':'Hard'} · ${cat})`:`최고 기록 없음 (${mode==='easy'?'Easy':'Hard'} · ${cat})`}
-function start(){Q=shuf(PL.filter(p=>cat==='전체'||p[1]===cat)).slice(0,N);i=0;total=0;res=[];$('over').classList.remove('on');vb={...FULL};showBest();renderLog();upd();ask()}
-function ask(){state='guess';marks.innerHTML='';apply();const[n,c,,,h]=Q[i];$('ask').textContent=n;$('cat').textContent=c;$('hint').textContent=h;$('round').textContent=`${i+1} / ${Q.length}`;
+const SITE='https://nrinbal.github.io/inseoul/';let chal=null;
+function readHash(){const m=/^#(e|h)-([0-9a-z]+(?:-[0-9a-z]+)*)$/.exec(location.hash);if(!m)return null;const ids=m[2].split('-').map(x=>parseInt(x,36)).filter(n=>n>=0&&n<PL.length);return ids.length?{m:m[1]==='e'?'easy':'hard',ids:ids.slice(0,N)}:null}
+function setMode(m){mode=m;document.querySelectorAll('.mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));svg.classList.toggle('hard',m==='hard')}
+function start(fromHash){chal=fromHash?readHash():null;if(chal)setMode(chal.m);else if(location.hash){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+  $('shareBox').classList.remove('on');$('shareMsg').textContent='';
+  Q=chal?chal.ids.map(k=>PL[k]):shuf(PL.filter(p=>cat==='전체'||p[1]===cat)).slice(0,N);i=0;total=0;res=[];$('over').classList.remove('on');vb={...FULL};showBest();renderLog();upd();ask()}
+function ask(){state='guess';marks.innerHTML='';apply();const[n,c,,,h]=Q[i];$('ask').textContent=n;$('cat').textContent=c;$('hint').textContent=h;$('round').innerHTML='';$('round').append(`${i+1} / ${Q.length}`);if(chal){const c=document.createElement('span');c.className='chal';c.textContent='친구 도전';$('round').append(c)}
   $('res').innerHTML='<p>지도를 클릭해 위치를 찍으세요. 확대해서 찍으면 더 정확합니다.</p>';$('next').disabled=true;$('next').textContent=$('mNext').textContent=i===Q.length-1?'결과 보기':'다음 문제';$('mNext').disabled=true;$('mD').textContent='';$('mP').innerHTML='<span class="wait">지도를 눌러 위치를 찍으세요</span>'}
 function guess(x,y){if(state!=='guess')return;state='shown';const[n,,lat,lon]=Q[i];const[gl,go]=unproj(x,y);const d=hav(lat,lon,gl,go),p=pts(d);total+=p;
   const[ax,ay]=proj(lat,lon);res.push({n,d,p,x,y,ax,ay});line(x,y,ax,ay);pin(x,y,'var(--blue)');pin(ax,ay,'var(--red)',n);apply();
@@ -156,15 +161,24 @@ function upd(){$('sScore').textContent=total.toLocaleString();$('sAvg').textCont
 function renderLog(){const L=$('log');if(!res.length){L.innerHTML='<li><em>아직 기록이 없어요</em></li>';return}L.innerHTML='';res.slice().reverse().forEach(r=>{const li=document.createElement('li'),s=document.createElement('span'),e=document.createElement('em');s.textContent=r.n;e.textContent=`${fmtD(r.d)} · ${r.p}`;li.append(s,e);L.appendChild(li)})}
 function next(){if(state!=='shown')return;i++;if(i<Q.length)return ask();finish()}
 function finish(){state='done';marks.innerHTML='';vb={...FULL};res.forEach(r=>{line(r.x,r.y,r.ax,r.ay);pin(r.x,r.y,'var(--blue)');pin(r.ax,r.ay,'var(--red)',r.n)});apply();
-  const max=Q.length*1000,b=getBest(),nb=!b||total>b.s;if(nb)setBest({s:total});showBest();const best=res.reduce((a,b)=>b.d<a.d?b:a),worst=res.reduce((a,b)=>b.d>a.d?b:a);
+  const max=Q.length*1000,b=getBest(),nb=!chal&&(!b||total>b.s);if(nb)setBest({s:total});showBest();const best=res.reduce((a,b)=>b.d<a.d?b:a),worst=res.reduce((a,b)=>b.d>a.d?b:a);
   $('oTitle').textContent=nb?'최고 기록 달성!':'라운드 완료';$('oScore').textContent=`${total.toLocaleString()} / ${max.toLocaleString()}`;
-  $('oText').textContent=`평균 ${fmtD(res.reduce((a,b)=>a+b.d,0)/res.length)} · 가장 가까웠던 곳: ${best.n}(${fmtD(best.d)}) · 가장 멀었던 곳: ${worst.n}(${fmtD(worst.d)})`;
-  $('over').classList.add('on');$('next').disabled=true;$('mNext').disabled=true;$('mD').textContent='';$('mP').textContent='라운드 완료';$('again').focus({preventScroll:true})}
-$('next').onclick=next;$('mNext').onclick=next;$('again').onclick=start;
+  $('oEmo').textContent=res.map(r=>emo(r.p)).join('');$('oText').textContent=(chal?'도전 문제 · ':'')+`평균 ${fmtD(res.reduce((a,b)=>a+b.d,0)/res.length)} · 가장 가까웠던 곳: ${best.n}(${fmtD(best.d)}) · 가장 멀었던 곳: ${worst.n}(${fmtD(worst.d)})`;
+  $('over').classList.add('on');$('next').disabled=true;$('mNext').disabled=false;$('mNext').textContent='새 라운드';$('mD').textContent='';$('mP').textContent='라운드 완료';$('again').focus({preventScroll:true})}
+const emo=p=>p>=800?'🟩':p>=500?'🟨':p>=200?'🟧':'🟥';
+function shareText(){const ids=Q.map(q=>PL.indexOf(q).toString(36)).join('-'),url=SITE+'#'+(mode==='easy'?'e':'h')+'-'+ids,avg=res.reduce((a,b)=>a+b.d,0)/res.length;
+  return{url,text:`인서울 · 서울 지리 맞추기 (${mode==='easy'?'Easy':'Hard'} · ${chal?'도전 문제':cat})\n${total.toLocaleString()} / ${(Q.length*1000).toLocaleString()}점 · 평균 ${fmtD(avg)}\n${res.map(r=>emo(r.p)).join('')}\n같은 문제에 도전해 보세요 👇`}}
+async function share(){const{url,text}=shareText(),full=text+'\n'+url,msg=$('shareMsg');
+  if(navigator.share){try{await navigator.share({title:'인서울',text,url});msg.textContent='공유했어요';return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(full);msg.textContent='결과와 링크를 복사했어요. 원하는 곳에 붙여 넣으세요.';return}catch(e){}
+  const box=$('shareBox');box.value=full;box.classList.add('on');box.focus();box.select();msg.textContent='아래 내용을 길게 눌러 복사하세요.'}
+$('share').onclick=share;
+$('next').onclick=next;$('mNext').onclick=()=>state==='done'?start(false):next();$('again').onclick=()=>start(false);
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&state==='shown'&&document.activeElement!==$('next')&&document.activeElement!==$('mNext')){e.preventDefault();next()}});
-document.querySelectorAll('.cats button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;document.querySelectorAll('.cats button').forEach(x=>x.setAttribute('aria-pressed',x===b));start()});
-document.querySelectorAll('.mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('.mode button').forEach(x=>x.setAttribute('aria-pressed',x===b));svg.classList.toggle('hard',mode==='hard');start()});
+document.querySelectorAll('.cats button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;document.querySelectorAll('.cats button').forEach(x=>x.setAttribute('aria-pressed',x===b));start(false)});
+document.querySelectorAll('.mode button').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);start(false)});
 new ResizeObserver(()=>apply()).observe(svg);
-start();
+window.addEventListener('hashchange',()=>{if(readHash())start(true)});
+start(true);
 }
 </script></body></html>
