@@ -151,7 +151,7 @@ function showBest(){const b=getBest();$('best').textContent=b?`최고 기록 ${b
 const SITE='https://nrinbal.github.io/inseoul/';let chal=null;
 function readHash(){const m=/^#(e|h)-([0-9a-z]+(?:-[0-9a-z]+)*)$/.exec(location.hash);if(!m)return null;const ids=m[2].split('-').map(x=>parseInt(x,36)).filter(n=>n>=0&&n<PL.length);return ids.length?{m:m[1]==='e'?'easy':'hard',ids:ids.slice(0,N)}:null}
 function setMode(m){mode=m;document.querySelectorAll('.mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));svg.classList.toggle('hard',m==='hard')}
-function start(fromHash){chal=fromHash?readHash():null;if(chal)setMode(chal.m);else if(location.hash){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+function start(){chal=null;if(location.hash){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
   $('shareBox').classList.remove('on');$('shareMsg').textContent='';
   Q=chal?chal.ids.map(k=>PL[k]):shuf(PL.filter(p=>cat==='전체'||p[1]===cat)).slice(0,N);i=0;total=0;res=[];$('over').classList.remove('on');vb={...FULL};showBest();renderLog();upd();ask()}
 function ask(){state='guess';marks.innerHTML='';apply();const[n,c,,,h]=Q[i];$('ask').textContent=n;$('cat').textContent=c;$('hint').textContent=h;$('round').innerHTML='';$('round').append(`${i+1} / ${Q.length}`);if(chal){const c=document.createElement('span');c.className='chal';c.textContent='친구 도전';$('round').append(c)}
@@ -170,8 +170,8 @@ function finish(){state='done';marks.innerHTML='';vb={...FULL};res.forEach(r=>{l
   $('oEmo').textContent=res.map(r=>emo(r.p)).join('');$('oText').textContent=(chal?'도전 문제 · ':'')+`평균 ${fmtD(res.reduce((a,b)=>a+b.d,0)/res.length)} · 가장 가까웠던 곳: ${best.n}(${fmtD(best.d)}) · 가장 멀었던 곳: ${worst.n}(${fmtD(worst.d)})`;
   $('over').classList.add('on');$('next').disabled=true;$('mNext').disabled=false;$('mNext').textContent='새 라운드';$('mD').textContent='';$('mP').textContent='라운드 완료';$('again').focus({preventScroll:true})}
 const emo=p=>p>=800?'🟩':p>=500?'🟨':p>=200?'🟧':'🟥';
-function shareText(){const ids=Q.map(q=>PL.indexOf(q).toString(36)).join('-'),url=SITE+'#'+(mode==='easy'?'e':'h')+'-'+ids,avg=res.reduce((a,b)=>a+b.d,0)/res.length;
-  return{url,text:`인서울 · 서울 지리 맞추기 (${mode==='easy'?'Easy':'Hard'} · ${chal?'도전 문제':cat})\n${total.toLocaleString()} / ${(Q.length*1000).toLocaleString()}점 · 평균 ${fmtD(avg)}\n${res.map(r=>emo(r.p)).join('')}\n같은 문제에 도전해 보세요 👇`}}
+function shareText(){const url=SITE,avg=res.reduce((a,b)=>a+b.d,0)/res.length;
+  return{url,text:`인서울 · 서울 지리 맞추기 (${mode==='easy'?'Easy':'Hard'} · ${chal?'도전 문제':cat})\n${total.toLocaleString()} / ${(Q.length*1000).toLocaleString()}점 · 평균 ${fmtD(avg)}\n${res.map(r=>emo(r.p)).join('')}\n서울 지리, 나보다 잘 맞힐 수 있을까? 👇`}}
 async function copyText(full){const msg=$('shareMsg');
   try{await navigator.clipboard.writeText(full);msg.textContent='결과와 링크를 복사했어요. 원하는 곳에 붙여 넣으세요.';return true}catch(e){}
   const box=$('shareBox');box.value=full;box.classList.add('on');box.focus();box.select();
@@ -180,16 +180,15 @@ async function copyText(full){const msg=$('shareMsg');
 const KAKAO_KEY='c19c95fdd42bc6467f78bba8955c737b';
 function kakaoReady(){try{if(!KAKAO_KEY||!window.Kakao)return false;if(!Kakao.isInitialized())Kakao.init(KAKAO_KEY);return Kakao.isInitialized()}catch(e){return false}}
 function share(){const{url,text}=shareText();
-  if(kakaoReady()){try{Kakao.Share.sendDefault({objectType:'text',text:text.replace(' 👇','').slice(0,200),link:{mobileWebUrl:url,webUrl:url},buttonTitle:'같은 문제 도전하기'});return}catch(e){}}
+  if(kakaoReady()){try{Kakao.Share.sendDefault({objectType:'text',text:text.slice(0,200),link:{mobileWebUrl:url,webUrl:url},buttonTitle:'인서울 하러 가기'});return}catch(e){}}
   copyText(text+'\n'+url).then(ok=>{if(ok)$('shareMsg').textContent='카카오톡 공유를 열 수 없어 결과를 복사했어요. 카카오톡에 붙여 넣으세요.'})}
 $('copy').onclick=()=>{const{url,text}=shareText();copyText(text+'\n'+url)};
 $('share').onclick=share;
-$('next').onclick=next;$('mNext').onclick=()=>state==='done'?start(false):next();$('again').onclick=()=>start(false);
+$('next').onclick=next;$('mNext').onclick=()=>state==='done'?start():next();$('again').onclick=()=>start();
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&state==='shown'&&document.activeElement!==$('next')&&document.activeElement!==$('mNext')){e.preventDefault();next()}});
-document.querySelectorAll('.cats button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;document.querySelectorAll('.cats button').forEach(x=>x.setAttribute('aria-pressed',x===b));start(false)});
-document.querySelectorAll('.mode button').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);start(false)});
+document.querySelectorAll('.cats button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;document.querySelectorAll('.cats button').forEach(x=>x.setAttribute('aria-pressed',x===b));start()});
+document.querySelectorAll('.mode button').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);start()});
 new ResizeObserver(()=>apply()).observe(svg);
-window.addEventListener('hashchange',()=>{if(readHash())start(true)});
-start(true);
+start();
 }
 </script></body></html>
